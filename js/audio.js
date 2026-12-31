@@ -8,14 +8,16 @@
   let cachedVoices = [];
   let voiceListeners = [];
   let speakTimer = null;
-  let currentUtterance = null; // Verhindert Garbage-Collection-Bug in iOS Safari
+  let currentUtterance = null;
   let unlocked = false;
 
-  // 1. Echte PCM-WAV-Sounds im Speicher erzeugen (funktioniert auf iPhone per <audio> auch bei Stumm-Schalter!)
+  // 1. Echte PCM-WAV-Sounds im Speicher (funktioniert auf iPhone per <audio> auch bei Stumm-Schalter!)
   const SAMPLE_RATE = 22050;
   const wavUrls = {};
   const audioPool = [];
   const POOL_SIZE = 4;
+  let voicePlayer = null;
+  let voiceQueueToken = 0;
 
   function configureAudioSession() {
     try {
@@ -45,14 +47,13 @@
       }
     }
 
-    // Standard 44-Byte RIFF/WAVE Header (16-bit Mono PCM)
     writeStr(0, 'RIFF');
     view.setUint32(4, 36 + numSamples * 2, true);
     writeStr(8, 'WAVE');
     writeStr(12, 'fmt ');
     view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true); // PCM
-    view.setUint16(22, 1, true); // Mono
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
     view.setUint32(24, SAMPLE_RATE, true);
     view.setUint32(28, SAMPLE_RATE * 2, true);
     view.setUint16(32, 2, true);
@@ -76,7 +77,6 @@
         if (idx >= numSamples) break;
 
         const t = i / durSamples;
-        // Sanfte Hüllkurve gegen Knacken
         const env = (t < 0.06 ? t / 0.06 : 1) * Math.pow(1 - t, 1.35);
         const freq = f0 + (f1 - f0) * t;
         phase += (2 * Math.PI * freq) / SAMPLE_RATE;
@@ -101,6 +101,14 @@
 
     const blob = new Blob([buffer], { type: 'audio/wav' });
     return URL.createObjectURL(blob);
+  }
+
+  function makeAudioEl() {
+    const a = new Audio();
+    a.preload = 'auto';
+    a.setAttribute('playsinline', '');
+    a.playsInline = true;
+    return a;
   }
 
   function initWavSounds() {
@@ -152,12 +160,9 @@
       ]);
 
       for (let i = 0; i < POOL_SIZE; i++) {
-        const a = new Audio();
-        a.preload = 'auto';
-        a.setAttribute('playsinline', '');
-        a.playsInline = true;
-        audioPool.push(a);
+        audioPool.push(makeAudioEl());
       }
+      voicePlayer = makeAudioEl();
     } catch (_err) {
       // Fallback nicht verfügbar
     }
@@ -186,7 +191,7 @@
     }
   }
 
-  // Beim ersten Tippen den gesamten Audio-Pool für iOS Safari freischalten (ohne Sprachausgabe zu stören!)
+  // Beim ersten Tippen Sound-Pool UND Voice-Player für iOS Safari freischalten
   function unlockMediaPool() {
     if (unlocked) return;
     initWavSounds();
@@ -194,8 +199,10 @@
     if (!wavUrls.silent || !audioPool.length) return;
 
     unlocked = true;
-    audioPool.forEach((a) => {
+    const targets = voicePlayer ? audioPool.concat([voicePlayer]) : audioPool;
+    targets.forEach((a) => {
       try {
+        if (a.src && a.src !== wavUrls.silent) return;
         a.src = wavUrls.silent;
         const p = a.play();
         if (p && typeof p.then === 'function') {
@@ -222,7 +229,162 @@
   document.addEventListener('touchend', unlockMediaPool, { capture: true, passive: true });
   document.addEventListener('click', unlockMediaPool, { capture: true, passive: true });
 
-  // 2. Deutsche Stimmen-Verwaltung
+  // 2. Natürliche MP3-Studio-Stimme (de-DE-AmalaNeural) über HTML5 <audio>
+  function slugify(str) {
+    return String(str)
+      .toLowerCase()
+      .replace(/ä/g, 'ae')
+      .replace(/ö/g, 'oe')
+      .replace(/ü/g, 'ue')
+      .replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+  }
+
+  const EXACT_PHRASES = {
+    'Hallo Vulkan-Forscher! Los geht die heiße Lava-Rallye!': ['p_test'],
+    'Hallo Entdecker! Vulkane, Dinos und Riesen-Kräne warten auf dich!': ['p_greet_all'],
+    'Hallo Vulkan-Forscher! Bist du bereit für die nächste Lava-Expedition?': ['p_greet_volcano'],
+    'Roar! Hallo Dino-Forscher! Auf ins Urzeit-Abenteuer!': ['p_greet_dino'],
+    'Helm auf, Bauleiter! Dein großer Kran wartet auf der Baustelle!': ['p_greet_crane'],
+    'Lies das Wort! Welches Bild passt?': ['p_read_word'],
+    'Lies den Satz! Welches Bild passt?': ['p_read_sent'],
+    'Wie viele sind es?': ['p_how_many'],
+    'Vulkan-tastisch! Du hast den Vulkangipfel erreicht!': ['p_win_round'],
+    'Juhu! Erster Platz! Du hast das Vulkan-Rennen gewonnen!': ['p_win_race'],
+    'Super gefahren! Du bist blitzschnell ins Ziel gesaust!': ['p_finish_race']
+  };
+
+  function resolveMp3Clips(rawText) {
+    if (!rawText) return null;
+    const text = String(rawText).trim();
+
+    if (EXACT_PHRASES[text]) {
+      return EXACT_PHRASES[text];
+    }
+
+    if (text.startsWith('Vulkan-tastisch! Du hast einen neuen Schatz entdeckt')) {
+      return ['p_new_treasure'];
+    }
+
+    if (text.startsWith('Stark gemacht!') || text.startsWith('Abenteuer-Legende!')) {
+      return ['p_greet_all'];
+    }
+
+    // Anlaut-Aufgabe: "Welcher Buchstabe ist am Anfang von Dino?"
+    let m = text.match(/^Welcher Buchstabe ist am Anfang von (.+?)\??$/i);
+    if (m) {
+      return ['p_anlaut_von', 'w_' + slugify(m[1])];
+    }
+
+    // Wort-Baumeister: "Baue das Wort Kran!"
+    m = text.match(/^Baue das Wort (.+?)!?$/i);
+    if (m) {
+      return ['p_build_word', 'w_' + slugify(m[1])];
+    }
+
+    // Plus / Minus: "Was ist 4 plus 3?"
+    m = text.match(/^Was ist (\d+) (plus|minus) (\d+)\??$/i);
+    if (m) {
+      const a = Number(m[1]);
+      const b = Number(m[3]);
+      if (a >= 0 && a <= 20 && b >= 0 && b <= 20) {
+        return ['p_was_ist', 'n_' + a, m[2].toLowerCase() === 'plus' ? 'p_plus' : 'p_minus', 'n_' + b];
+      }
+    }
+
+    // Lückenaufgabe: "3 plus wie viel ist gleich 7?"
+    m = text.match(/^(\d+) plus wie viel ist gleich (\d+)\??$/i);
+    if (m) {
+      const a = Number(m[1]);
+      const sum = Number(m[2]);
+      if (a >= 0 && a <= 20 && sum >= 0 && sum <= 20) {
+        return ['n_' + a, 'p_plus_how_much', 'n_' + sum];
+      }
+    }
+
+    // Vergleichen: "Welche Zahl ist größer? 8 oder 5?"
+    m = text.match(/^Welche Zahl ist (größer|kleiner)\?\s*(\d+) oder (\d+)\??$/i);
+    if (m) {
+      const n1 = Number(m[2]);
+      const n2 = Number(m[3]);
+      if (n1 >= 0 && n1 <= 20 && n2 >= 0 && n2 <= 20) {
+        return [m[1].toLowerCase() === 'größer' ? 'p_bigger' : 'p_smaller', 'n_' + n1, 'p_oder', 'n_' + n2];
+      }
+    }
+
+    // Einzelwort oder Satz aus LernData
+    if (window.LernData) {
+      const wordMatch = window.LernData.WORDS.find((w) => w.word === text);
+      if (wordMatch) {
+        return ['w_' + slugify(wordMatch.word)];
+      }
+      const sentIdx = window.LernData.SENTENCES.findIndex((s) => s.text === text);
+      if (sentIdx >= 0) {
+        return ['s_' + sentIdx];
+      }
+    }
+
+    return null;
+  }
+
+  function getMp3PlaybackRate(speechRate) {
+    const r = Number(speechRate) || 0.92;
+    if (r <= 0.82) return 0.88;
+    if (r >= 1.04) return 1.12;
+    return 1.0;
+  }
+
+  function playMp3Queue(clips, fallbackText) {
+    initWavSounds();
+    configureAudioSession();
+    if (!voicePlayer || !clips || !clips.length) return false;
+
+    voiceQueueToken += 1;
+    const myToken = voiceQueueToken;
+    let idx = 0;
+
+    const playNext = () => {
+      if (myToken !== voiceQueueToken) return;
+      if (idx >= clips.length) {
+        voicePlayer.onended = null;
+        voicePlayer.onerror = null;
+        return;
+      }
+
+      const clipId = clips[idx++];
+      voicePlayer.onended = () => playNext();
+      voicePlayer.onerror = () => {
+        voicePlayer.onended = null;
+        voicePlayer.onerror = null;
+        if (myToken === voiceQueueToken && fallbackText) {
+          speakBrowserTTS(fallbackText);
+        }
+      };
+
+      try {
+        voicePlayer.pause();
+        voicePlayer.src = './audio/' + clipId + '.mp3';
+        voicePlayer.playbackRate = getMp3PlaybackRate(Sound.speechRate);
+        voicePlayer.currentTime = 0;
+        const p = voicePlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (myToken === voiceQueueToken && fallbackText && !isIOS) {
+              speakBrowserTTS(fallbackText);
+            }
+          });
+        }
+      } catch (_err) {
+        if (fallbackText) speakBrowserTTS(fallbackText);
+      }
+    };
+
+    playNext();
+    return true;
+  }
+
+  // 3. Browser-TTS-Fallback (optional wählbar in den Einstellungen)
   function scoreGermanVoice(voice) {
     const name = (voice.name || '').toLowerCase();
     const lang = (voice.lang || '').toLowerCase();
@@ -280,8 +442,55 @@
       .trim();
   }
 
+  function speakBrowserTTS(text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    const cleaned = sanitizeForSpeech(text);
+    if (!cleaned) return;
+
+    clearTimeout(speakTimer);
+    const doSpeak = () => {
+      try {
+        const utter = new window.SpeechSynthesisUtterance(cleaned);
+        utter.lang = 'de-DE';
+        utter.volume = 1;
+        utter.rate = Number(Sound.speechRate) || 0.92;
+        utter.pitch = Number(Sound.speechPitch) || 1.02;
+
+        if (!isIOS || Sound.selectedVoiceURI) {
+          const chosen = Sound.resolveVoice();
+          if (chosen) {
+            utter.voice = chosen;
+            utter.lang = chosen.lang || 'de-DE';
+          }
+        }
+
+        currentUtterance = utter;
+        utter.onend = () => { if (currentUtterance === utter) currentUtterance = null; };
+        utter.onerror = () => { if (currentUtterance === utter) currentUtterance = null; };
+        window.speechSynthesis.speak(utter);
+      } catch (_err) {
+        // ignorieren
+      }
+    };
+
+    let wasSpeaking = false;
+    try {
+      wasSpeaking = Boolean(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      if (wasSpeaking) window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    } catch (_err) {
+      // ignorieren
+    }
+
+    if (isIOS && !wasSpeaking) {
+      doSpeak();
+    } else {
+      speakTimer = setTimeout(doSpeak, wasSpeaking ? 65 : 25);
+    }
+  }
+
   const Sound = {
-    version: '1.3',
+    version: '1.4',
     soundEnabled: true,
     speechEnabled: true,
     selectedVoiceURI: '',
@@ -289,16 +498,12 @@
     speechPitch: 1.02,
 
     getGermanVoices() {
-      if (!cachedVoices.length) {
-        refreshVoices();
-      }
+      if (!cachedVoices.length) refreshVoices();
       return cachedVoices.slice();
     },
 
     onVoicesChanged(cb) {
-      if (typeof cb === 'function') {
-        voiceListeners.push(cb);
-      }
+      if (typeof cb === 'function') voiceListeners.push(cb);
     },
 
     resolveVoice() {
@@ -311,109 +516,42 @@
       return list[0];
     },
 
-    playClick() {
-      if (!this.soundEnabled) return;
-      playWav('click');
-    },
-
-    playCorrect() {
-      if (!this.soundEnabled) return;
-      playWav('correct');
-    },
-
-    playBonus() {
-      if (!this.soundEnabled) return;
-      playWav('bonus');
-    },
-
-    playWrong() {
-      if (!this.soundEnabled) return;
-      playWav('wrong');
-    },
-
-    playCheckpoint() {
-      if (!this.soundEnabled) return;
-      playWav('checkpoint');
-    },
-
-    playFanfare() {
-      if (!this.soundEnabled) return;
-      playWav('fanfare');
-    },
-
-    playCountdown(isGo) {
-      if (!this.soundEnabled) return;
-      playWav(isGo ? 'go' : 'beep');
-    },
-
-    playTurbo(isNitro) {
-      if (!this.soundEnabled) return;
-      playWav(isNitro ? 'nitro' : 'turbo');
-    },
+    playClick() { if (this.soundEnabled) playWav('click'); },
+    playCorrect() { if (this.soundEnabled) playWav('correct'); },
+    playBonus() { if (this.soundEnabled) playWav('bonus'); },
+    playWrong() { if (this.soundEnabled) playWav('wrong'); },
+    playCheckpoint() { if (this.soundEnabled) playWav('checkpoint'); },
+    playFanfare() { if (this.soundEnabled) playWav('fanfare'); },
+    playCountdown(isGo) { if (this.soundEnabled) playWav(isGo ? 'go' : 'beep'); },
+    playTurbo(isNitro) { if (this.soundEnabled) playWav(isNitro ? 'nitro' : 'turbo'); },
 
     speak(text, force) {
       if (!force && !this.speechEnabled) return;
-      if (!('speechSynthesis' in window) || !text) return;
+      if (!text) return;
 
-      const cleaned = sanitizeForSpeech(text);
-      if (!cleaned) return;
-
-      clearTimeout(speakTimer);
-      configureAudioSession();
-
-      const doSpeak = () => {
-        try {
-          const utter = new window.SpeechSynthesisUtterance(cleaned);
-          utter.lang = 'de-DE';
-          utter.volume = 1;
-          utter.rate = Number(this.speechRate) || 0.92;
-          utter.pitch = Number(this.speechPitch) || 1.02;
-
-          // Auf iOS bei "Automatisch" KEIN voice-Objekt erzwingen (manche iOS-Voices bleiben sonst stumm),
-          // sondern nur wenn der Nutzer bewusst eine Stimme gewählt hat.
-          if (!isIOS || this.selectedVoiceURI) {
-            const chosen = this.resolveVoice();
-            if (chosen) {
-              utter.voice = chosen;
-              utter.lang = chosen.lang || 'de-DE';
-            }
-          }
-
-          currentUtterance = utter;
-          utter.onend = () => {
-            if (currentUtterance === utter) currentUtterance = null;
-          };
-          utter.onerror = () => {
-            if (currentUtterance === utter) currentUtterance = null;
-          };
-
-          window.speechSynthesis.speak(utter);
-        } catch (_err) {
-          // Sprachausgabe nicht verfügbar
+      // Standard (selectedVoiceURI leer): Natürliche MP3-Studio-Stimme (AmalaNeural) nutzen!
+      if (!this.selectedVoiceURI) {
+        const clips = resolveMp3Clips(text);
+        if (clips && clips.length) {
+          playMp3Queue(clips, text);
+          return;
         }
-      };
-
-      let wasSpeaking = false;
-      try {
-        wasSpeaking = Boolean(window.speechSynthesis.speaking || window.speechSynthesis.pending);
-        if (wasSpeaking) {
-          window.speechSynthesis.cancel();
-        }
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-      } catch (_err) {
-        // ignorieren
       }
 
-      if (isIOS && !wasSpeaking) {
-        doSpeak();
-      } else {
-        speakTimer = setTimeout(doSpeak, wasSpeaking ? 65 : 25);
-      }
+      speakBrowserTTS(text);
     },
 
     stopSpeech() {
+      voiceQueueToken += 1;
+      if (voicePlayer) {
+        try {
+          voicePlayer.onended = null;
+          voicePlayer.onerror = null;
+          voicePlayer.pause();
+        } catch (_err) {
+          // ignorieren
+        }
+      }
       clearTimeout(speakTimer);
       currentUtterance = null;
       if ('speechSynthesis' in window) {

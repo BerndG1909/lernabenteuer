@@ -234,7 +234,7 @@
     if (!el.optVoice) return;
     const voices = window.LernAudio.getGermanVoices();
     const current = state.settings.voiceURI || '';
-    const options = ['<option value="">Automatisch (beste deutsche Stimme)</option>'];
+    const options = ['<option value="">⭐ Amala (Natürliche Studio-Stimme)</option>'];
     voices.forEach((v) => {
       const label = `${v.name} (${v.lang})`;
       const sel = v.voiceURI === current ? ' selected' : '';
@@ -242,17 +242,16 @@
     });
     el.optVoice.innerHTML = options.join('');
     if (el.voiceStatusNote) {
-      const active = window.LernAudio.resolveVoice();
-      el.voiceStatusNote.textContent = active
-        ? `Aktiv: ${active.name}`
-        : 'Keine deutsche Browser-Stimme gefunden';
-      if (el.voiceTipNote && active) {
-        const lower = (active.name || '').toLowerCase();
-        if (lower.includes('natural') || lower.includes('online')) {
-          el.voiceTipNote.textContent = 'Super! Du nutzt bereits eine besonders natürliche Online-Stimme. ✓';
-        } else {
-          el.voiceTipNote.textContent = 'Tipp: In Microsoft Edge stehen besonders natürliche Stimmen (z. B. Katja / Amala / Conrad Online Natural) kostenlos bereit.';
+      if (!current) {
+        el.voiceStatusNote.textContent = 'Aktiv: Amala (Studio-MP3) ✓';
+        if (el.voiceTipNote) {
+          el.voiceTipNote.textContent = 'Natürliche Studio-Stimme aktiv – funktioniert auf iPhone, iPad und PC (auch im Stumm-Modus)! ✓';
         }
+      } else {
+        const active = window.LernAudio.resolveVoice();
+        el.voiceStatusNote.textContent = active
+          ? `Aktiv: ${active.name}`
+          : 'Keine deutsche Browser-Stimme gefunden';
       }
     }
   }
@@ -942,10 +941,14 @@
       saveState();
       syncAudioSettings();
       if (el.voiceStatusNote) {
-        const active = window.LernAudio.resolveVoice();
-        el.voiceStatusNote.textContent = active
-          ? `Aktiv: ${active.name}`
-          : 'Keine deutsche Browser-Stimme gefunden';
+        if (!state.settings.voiceURI) {
+          el.voiceStatusNote.textContent = 'Aktiv: Amala (Studio-MP3) ✓';
+        } else {
+          const active = window.LernAudio.resolveVoice();
+          el.voiceStatusNote.textContent = active
+            ? `Aktiv: ${active.name}`
+            : 'Keine deutsche Browser-Stimme gefunden';
+        }
       }
 
       if (session.active && session.currentTask) {
