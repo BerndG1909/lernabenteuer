@@ -1,17 +1,17 @@
 /* global self, caches, fetch */
 'use strict';
 
-const CACHE_NAME = 'lernabenteuer-v2';
+const CACHE_NAME = 'lernabenteuer-v3';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
-  './js/data.js',
-  './js/audio.js',
-  './js/generators.js',
-  './js/race.js',
-  './js/app.js',
+  './js/data.js?v=3',
+  './js/audio.js?v=3',
+  './js/generators.js?v=3',
+  './js/race.js?v=3',
+  './js/app.js?v=3',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png'

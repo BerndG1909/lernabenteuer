@@ -115,6 +115,7 @@
     optVoice: document.getElementById('opt-voice'),
     optSpeechRate: document.getElementById('opt-speech-rate'),
     optSpeechPitch: document.getElementById('opt-speech-pitch'),
+    btnTestSound: document.getElementById('btn-test-sound'),
     btnTestVoice: document.getElementById('btn-test-voice'),
     voiceStatusNote: document.getElementById('voice-status-note'),
     voiceTipNote: document.getElementById('voice-tip-note'),
@@ -808,7 +809,7 @@
     if (el.optSpeechPitch) el.optSpeechPitch.value = String(state.settings.speechPitch || 1.02);
     populateVoiceDropdown();
 
-    el.statsSummary.textContent = `Gelesen: ${state.solvedReading} · Gerechnet: ${state.solvedMath} · Expeditionen & Rennen: ${state.roundsCompleted}`;
+    el.statsSummary.textContent = `Gelesen: ${state.solvedReading} · Gerechnet: ${state.solvedMath} · Runden: ${state.roundsCompleted} · v${window.LernAudio.version || '1.3'}`;
     el.modalSettings.classList.remove('hidden');
   }
 
@@ -855,6 +856,15 @@
         window.LernAudio.speak(session.currentTask.speakText, true);
       }
     });
+
+    if (el.btnTestSound) {
+      el.btnTestSound.addEventListener('click', () => {
+        const prev = window.LernAudio.soundEnabled;
+        window.LernAudio.soundEnabled = true;
+        window.LernAudio.playFanfare();
+        window.LernAudio.soundEnabled = prev;
+      });
+    }
 
     if (el.btnTestVoice) {
       el.btnTestVoice.addEventListener('click', () => {
