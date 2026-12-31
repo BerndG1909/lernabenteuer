@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lernabenteuer">
+  <meta name="theme-color" content="#2c1635">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <title>Vulkan, Dino &amp; Kran – Lesen &amp; Rechnen</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="all">
+  <!-- Animierte Themen-Landschaft im Hintergrund -->
+  <div class="volcano-bg" aria-hidden="true">
+    <div class="ember ember-1"></div>
+    <div class="ember ember-2"></div>
+    <div class="ember ember-3"></div>
+    <div class="ember ember-4"></div>
+    <div class="ember ember-5"></div>
+    <div class="smoke smoke-1"></div>
+    <div class="smoke smoke-2"></div>
+
+    <!-- Vulkan- & Kombi-Horizont -->
+    <svg class="volcano-horizon horizon-volcano" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="volcMountain" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#5b342e" />
+          <stop offset="100%" stop-color="#2b1718" />
+        </linearGradient>
+        <linearGradient id="volcBack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7c4134" />
+          <stop offset="100%" stop-color="#3e201e" />
+        </linearGradient>
+        <linearGradient id="lavaFlow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fde047" />
+          <stop offset="45%" stop-color="#fb923c" />
+          <stop offset="100%" stop-color="#ef4444" />
+        </linearGradient>
+      </defs>
+      <path d="M0,360 L0,250 Q170,170 330,240 T720,235 T1160,185 T1440,245 L1440,360 Z" fill="url(#volcBack)" opacity="0.65" />
+      <path d="M-40,360 L145,115 Q195,95 245,115 L455,360 Z" fill="url(#volcMountain)" />
+      <path d="M168,113 Q195,128 222,113 L210,165 Q204,195 224,225 Q235,245 218,262 Q200,240 198,205 Q190,222 175,236 Q180,190 176,155 Z" fill="url(#lavaFlow)" />
+      <!-- Kleiner Langhals-Dino in der Mitte -->
+      <path d="M620,315 Q638,270 676,274 Q702,276 714,242 Q724,212 738,192 Q746,184 758,188 Q758,198 746,204 Q734,225 724,265 Q732,295 726,320 L706,320 L704,296 L674,296 L670,320 L648,320 L650,295 Q628,298 604,312 Z" fill="#2b1718" opacity="0.82" />
+      <!-- Zweiter Vulkan rechts -->
+      <path d="M980,360 L1175,130 Q1220,115 1265,130 L1480,360 Z" fill="url(#volcMountain)" />
+      <path d="M1196,129 Q1220,142 1244,129 L1234,175 Q1246,205 1228,230 Q1218,202 1212,185 Q1204,205 1192,216 Z" fill="url(#lavaFlow)" opacity="0.9" />
+      <!-- Turmdrehkran-Silhouette rechts im Hintergrund -->
+      <g fill="#f59e0b" stroke="#f59e0b" stroke-width="4" opacity="0.88">
+        <line x1="1030" y1="315" x2="1030" y2="122" stroke-width="8" />
+        <line x1="965" y1="138" x2="1135" y2="138" stroke-width="7" />
+        <line x1="1030" y1="116" x2="1128" y2="138" stroke-width="3" />
+        <line x1="1030" y1="116" x2="972" y2="138" stroke-width="3" />
+        <rect x="966" y="138" width="22" height="14" />
+        <line x1="1102" y1="138" x2="1102" y2="195" stroke-width="2.5" />
+        <path d="M1096,195 Q1102,210 1109,198" fill="none" stroke-width="3.5" />
+      </g>
+      <path d="M0,360 L0,305 Q320,265 690,308 T1440,295 L1440,360 Z" fill="#231215" />
+    </svg>
+
+    <!-- Dino-Dschungel-Horizont -->
+    <svg class="volcano-horizon horizon-dino" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <path d="M0,360 L0,245 Q240,175 490,235 T1040,210 T1440,240 L1440,360 Z" fill="#14532d" opacity="0.72" />
+      <!-- Großer Langhals links -->
+      <path d="M110,320 Q150,255 215,260 Q255,264 278,200 Q298,142 325,112 Q342,98 362,108 Q360,124 340,132 Q316,174 298,242 Q310,285 300,325 L268,325 L264,290 L214,290 L208,325 L176,325 L180,290 Q140,295 88,318 Z" fill="#064e3b" />
+      <!-- T-Rex-Silhouette rechts -->
+      <path d="M1085,320 L1110,268 Q1125,215 1175,186 Q1208,166 1255,172 Q1272,175 1272,196 L1236,204 L1264,214 Q1254,228 1222,226 Q1196,245 1205,274 L1218,320 L1190,320 L1178,284 L1152,286 L1144,320 L1118,320 L1128,282 Q1080,298 1030,312 Z" fill="#064e3b" />
+      <!-- Palmen -->
+      <g fill="#065f46">
+        <rect x="650" y="190" width="14" height="125" rx="6" />
+        <ellipse cx="628" cy="192" rx="42" ry="12" transform="rotate(-18 628 192)" />
+        <ellipse cx="688" cy="194" rx="42" ry="12" transform="rotate(18 688 194)" />
+        <ellipse cx="658" cy="176" rx="34" ry="11" />
+      </g>
+      <path d="M0,360 L0,300 Q360,268 740,305 T1440,292 L1440,360 Z" fill="#052e16" />
+    </svg>
+
+    <!-- Kran- & Baustellen-Horizont -->
+    <svg class="volcano-horizon horizon-crane" viewBox="0 0 1440 360" preserveAspectRatio="none">
+      <!-- Skyline / Rohbauten -->
+      <rect x="80" y="210" width="110" height="150" fill="#334155" opacity="0.65" />
+      <rect x="220" y="170" width="130" height="190" fill="#1e293b" opacity="0.72" />
+      <rect x="1080" y="190" width="150" height="170" fill="#1e293b" opacity="0.72" />
+      <rect x="1255" y="230" width="120" height="130" fill="#334155" opacity="0.65" />
+      <!-- Großer gelber Turmdrehkran links -->
+      <g fill="#facc15" stroke="#eab308" stroke-width="5">
+        <line x1="285" y1="325" x2="285" y2="55" stroke-width="14" />
+        <line x1="165" y1="86" x2="540" y2="86" stroke-width="12" />
+        <line x1="285" y1="45" x2="525" y2="86" stroke-width="4" />
+        <line x1="285" y1="45" x2="175" y2="86" stroke-width="4" />
+        <rect x="170" y="86" width="44" height="24" fill="#ca8a04" />
+        <rect x="292" y="92" width="28" height="24" fill="#38bdf8" stroke="#0284c7" stroke-width="3" />
+        <line x1="472" y1="86" x2="472" y2="190" stroke="#e2e8f0" stroke-width="3.5" />
+        <rect x="448" y="190" width="48" height="32" rx="4" fill="#f97316" stroke="#c2410c" stroke-width="3" />
+      </g>
+      <!-- Zweiter Kran rechts -->
+      <g fill="#facc15" stroke="#eab308" stroke-width="4" opacity="0.9">
+        <line x1="1150" y1="325" x2="1150" y2="82" stroke-width="11" />
+        <line x1="940" y1="108" x2="1255" y2="108" stroke-width="9" />
+        <line x1="1150" y1="74" x2="955" y2="108" stroke-width="3" />
+        <line x1="1150" y1="74" x2="1245" y2="108" stroke-width="3" />
+        <line x1="992" y1="108" x2="992" y2="188" stroke="#e2e8f0" stroke-width="3" />
+        <path d="M984,188 Q992,206 1002,192" fill="none" stroke="#facc15" stroke-width="4.5" />
+      </g>
+      <path d="M0,360 L0,308 Q360,288 740,312 T1440,300 L1440,360 Z" fill="#1e293b" />
+    </svg>
+  </div>
+
+  <div class="app-shell">
+    <!-- Obere Leiste -->
+    <header class="topbar">
+      <button id="btn-home" class="icon-pill hidden" type="button" aria-label="Zurück zur Startseite" title="Startseite">
+        <span aria-hidden="true">🏠</span>
+        <span class="pill-label">Start</span>
+      </button>
+
+      <div class="brand" id="brand-title">
+        <span class="brand-mascot" id="brand-mascot" aria-hidden="true">🌋</span>
+        <span class="brand-name" id="brand-name">Vulkan, Dino &amp; Kran</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-stickers" class="star-pill" type="button" title="Forscher-Album öffnen">
+          <span class="star-icon" aria-hidden="true">💎</span>
+          <span id="star-count">0</span>
+          <span class="pill-label">Schätze</span>
+        </button>
+
+        <button id="btn-sound-quick" class="icon-pill" type="button" aria-label="Ton an oder aus" title="Ton an/aus">
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+
+        <button id="btn-settings" class="icon-pill" type="button" aria-label="Eltern-Einstellungen" title="Eltern-Einstellungen">
+          <span aria-hidden="true">⚙️</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Startseite -->
+    <main id="screen-home" class="screen">
+      <section class="hero-card">
+        <div class="mascot-bubble">
+          <div class="mascot-avatar" id="home-mascot" aria-hidden="true">
+            <!-- Freundlicher kleiner Vulkan-Maskottchen-SVG -->
+            <svg viewBox="0 0 80 80" width="64" height="64">
+              <circle cx="40" cy="40" r="38" fill="url(#mascotGlow)" />
+              <defs>
+                <radialGradient id="mascotGlow" cx="50%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#fef08a" />
+                  <stop offset="60%" stop-color="#fb923c" />
+                  <stop offset="100%" stop-color="#ea580c" />
+                </radialGradient>
+              </defs>
+              <!-- Rauchwölkchen -->
+              <circle cx="34" cy="14" r="5" fill="#fff7ed" opacity="0.9" />
+              <circle cx="44" cy="11" r="6" fill="#fff7ed" opacity="0.95" />
+              <circle cx="52" cy="15" r="4" fill="#fff7ed" opacity="0.85" />
+              <!-- Vulkan-Körper -->
+              <path d="M12,68 L28,28 Q40,22 52,28 L68,68 Z" fill="#5c3329" />
+              <!-- Lava-Krone -->
+              <path d="M27,29 Q40,36 53,29 L50,41 Q45,37 42,44 Q38,37 33,42 Z" fill="#facc15" />
+              <path d="M28,28 Q40,33 52,28 L49,36 Q43,33 40,39 Q36,33 31,37 Z" fill="#ef4444" />
+              <!-- Freundliches Gesicht -->
+              <circle cx="33" cy="51" r="3.4" fill="#ffffff" />
+              <circle cx="47" cy="51" r="3.4" fill="#ffffff" />
+              <circle cx="33.8" cy="51" r="1.8" fill="#1e1b18" />
+              <circle cx="47.8" cy="51" r="1.8" fill="#1e1b18" />
+              <path d="M35,59 Q40,64 45,59" fill="none" stroke="#fde68a" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="speech-bubble">
+            <p id="greeting-text">Hallo Vulkan-Forscher! Bist du bereit für die nächste Expedition?</p>
+            <button id="btn-speak-greeting" class="mini-speak-btn" type="button" aria-label="Begrüßung vorlesen" title="Vorlesen">
+              🔊 Vorlesen
+            </button>
+          </div>
+        </div>
+
+        <div class="theme-bar" role="group" aria-label="Thema auswählen">
+          <span class="difficulty-label">Thema:</span>
+          <button class="theme-chip active" data-theme-pick="all" type="button">✨ Alle</button>
+          <button class="theme-chip" data-theme-pick="volcano" type="button">🌋 Vulkane</button>
+          <button class="theme-chip" data-theme-pick="dino" type="button">🦖 Dinos</button>
+          <button class="theme-chip" data-theme-pick="crane" type="button">🏗️ Kran &amp; Bau</button>
+        </div>
+
+        <div class="difficulty-bar" role="group" aria-label="Schwierigkeitsstufe">
+          <span class="difficulty-label">Forscher-Stufe:</span>
+          <button class="diff-chip" data-diff="1" type="button">🔥 Leicht</button>
+          <button class="diff-chip" data-diff="2" type="button">🌋 Mittel</button>
+          <button class="diff-chip" data-diff="3" type="button">🦖 Profi</button>
+        </div>
+
+        <div class="rank-strip" id="home-rank-strip">
+          <div class="rank-info">
+            <span id="home-rank-badge" class="rank-badge">🌱 Stufe 1: Vulkan-Neuling</span>
+            <span id="home-daily-badge" class="daily-badge">☀️ Heute: 0 / 20 💎</span>
+          </div>
+          <div class="rank-progress-wrap" aria-label="Fortschritt bis zum nächsten Rang">
+            <div id="home-rank-bar" class="rank-progress-fill" style="width: 0%"></div>
+          </div>
+          <small id="home-rank-next" class="rank-next-text">Noch 15 💎 bis „Stein-Sammler“</small>
+        </div>
+      </section>
+
+      <section class="world-grid" aria-label="Spielwelten">
+        <!-- Lese-Vulkan -->
+        <article class="world-card world-reading">
+          <div class="world-header">
+            <span class="world-emoji" aria-hidden="true">🌋</span>
+            <div>
+              <h2>Lese-Vulkan</h2>
+              <p>Buchstaben, Lava-Wörter &amp; Sätze</p>
+            </div>
+          </div>
+          <div class="mode-buttons">
+            <button class="mode-btn" data-mode="reading-anlaut" type="button">
+              <span class="mode-ico" aria-hidden="true">🔤</span>
+              <span>Anlaut-Detektiv</span>
+            </button>
+            <button class="mode-btn" data-mode="reading-word" type="button">
+              <span class="mode-ico" aria-hidden="true">📖</span>
+              <span>Wörter lesen</span>
+            </button>
+            <button class="mode-btn" data-mode="reading-build" type="button">
+              <span class="mode-ico" aria-hidden="true">🧩</span>
+              <span>Wort-Baumeister</span>
+            </button>
+            <button class="mode-btn" data-mode="reading-sentence" type="button">
+              <span class="mode-ico" aria-hidden="true">💬</span>
+              <span>Mini-Sätze</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Kristall-Höhle -->
+        <article class="world-card world-math">
+          <div class="world-header">
+            <span class="world-emoji" aria-hidden="true">💎</span>
+            <div>
+              <h2>Kristall-Höhle</h2>
+              <p>Zählen, Plus, Minus &amp; Rätsel</p>
+            </div>
+          </div>
+          <div class="mode-buttons">
+            <button class="mode-btn" data-mode="math-count" type="button">
+              <span class="mode-ico" aria-hidden="true">🪨</span>
+              <span>Steine zählen</span>
+            </button>
+            <button class="mode-btn" data-mode="math-10" type="button">
+              <span class="mode-ico" aria-hidden="true">➕</span>
+              <span>Rechnen bis 10</span>
+            </button>
+            <button class="mode-btn" data-mode="math-20" type="button">
+              <span class="mode-ico" aria-hidden="true">🔥</span>
+              <span>Rechnen bis 20</span>
+            </button>
+            <button class="mode-btn" data-mode="math-detective" type="button">
+              <span class="mode-ico" aria-hidden="true">🧭</span>
+              <span>Zahlen-Detektiv</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Vulkan-Expedition & Lava-Rallye Banner -->
+      <section class="mix-banner-grid">
+        <button class="mix-btn" data-mode="adventure-mix" type="button">
+          <span class="mix-emoji" aria-hidden="true">🦖</span>
+          <span class="mix-copy">
+            <strong>Vulkan-Expedition!</strong>
+            <small>Lesen &amp; Rechnen gemischt bis zum Gipfel</small>
+          </span>
+          <span class="mix-arrow" aria-hidden="true">▶</span>
+        </button>
+
+        <button id="btn-open-race" class="race-launch-btn" type="button">
+          <span class="mix-emoji" aria-hidden="true">🏎️</span>
+          <span class="mix-copy">
+            <strong>Lava-Rallye (Autorennen)</strong>
+            <small>Gib Turbo mit jeder gelösten Aufgabe!</small>
+          </span>
+          <span class="mix-arrow" aria-hidden="true">🏁</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Spielbildschirm -->
+    <main id="screen-game" class="screen hidden" aria-live="polite">
+      <!-- Vulkan-Aufstiegspfad -->
+      <div class="progress-panel">
+        <div class="progress-header">
+          <span id="game-mode-badge" class="mode-badge">🌋 Lese-Vulkan</span>
+          <span id="progress-text" class="progress-text">Station 1 von 8</span>
+        </div>
+        <div class="rocket-track" id="rocket-track" aria-hidden="true">
+          <!-- Schritte werden per JS erzeugt -->
+        </div>
+      </div>
+
+      <!-- Aufgabenkarte -->
+      <section class="task-card">
+        <div class="task-top-row">
+          <p id="task-instruction" class="task-instruction">Lies das Wort!</p>
+          <button id="btn-speak-task" class="speak-circle" type="button" aria-label="Aufgabe vorlesen" title="Vorlesen">
+            🔊
+          </button>
+        </div>
+
+        <!-- Hauptanzeige (Bild / Wort / Rechenaufgabe) -->
+        <div id="task-prompt" class="task-prompt"></div>
+
+        <!-- Visuelle Hilfe (z. B. Punktefeld oder Buchstaben-Slots) -->
+        <div id="task-aid" class="task-aid hidden"></div>
+
+        <!-- Feedback-Zeile -->
+        <div id="feedback-bar" class="feedback-bar" role="status"></div>
+
+        <!-- Antwortbereich -->
+        <div id="answer-area" class="answer-area"></div>
+      </section>
+    </main>
+
+    <!-- Autorennen-Bildschirm (Lava-Rallye) -->
+    <main id="screen-race" class="screen hidden" aria-live="polite">
+      <!-- Garage / Renn-Auswahl vor dem Start -->
+      <section id="race-setup" class="race-setup-card">
+        <div class="race-setup-header">
+          <span class="world-emoji" aria-hidden="true">🏎️</span>
+          <div>
+            <h2>Lava-Rallye – Wähle dein Rennauto!</h2>
+            <p>Jede richtige Aufgabe gibt dir einen heißen Turbo-Schub!</p>
+          </div>
+        </div>
+
+        <div class="car-picker" id="car-picker" role="radiogroup" aria-label="Rennauto auswählen">
+          <button class="car-card active" data-car="fire" type="button">
+            <span class="car-swatch car-swatch-fire" aria-hidden="true">🏎️</span>
+            <strong>Feuer-Flitzer</strong>
+          </button>
+          <button class="car-card" data-car="dino" type="button">
+            <span class="car-swatch car-swatch-dino" aria-hidden="true">🦖</span>
+            <strong>Dino-Buggy</strong>
+          </button>
+          <button class="car-card" data-car="crane" type="button">
+            <span class="car-swatch car-swatch-crane" aria-hidden="true">🏗️</span>
+            <strong>Kran-Truck</strong>
+          </button>
+          <button class="car-card" data-car="crystal" type="button">
+            <span class="car-swatch car-swatch-crystal" aria-hidden="true">🚙</span>
+            <strong>Kristall-Blitz</strong>
+          </button>
+          <button class="car-card" data-car="longneck" type="button">
+            <span class="car-swatch car-swatch-longneck" aria-hidden="true">🦕</span>
+            <strong>Saurier-Turbo</strong>
+          </button>
+          <button class="car-card" data-car="gold" type="button">
+            <span class="car-swatch car-swatch-gold" aria-hidden="true">⚡</span>
+            <strong>Gold-Rakete</strong>
+          </button>
+        </div>
+
+        <div class="race-topic-bar" role="group" aria-label="Aufgaben im Rennen">
+          <span class="difficulty-label">Turbo-Aufgaben:</span>
+          <button class="race-topic-chip active" data-race-topic="mix" type="button">🔀 Mix</button>
+          <button class="race-topic-chip" data-race-topic="reading" type="button">📖 Nur Lesen</button>
+          <button class="race-topic-chip" data-race-topic="math" type="button">🔢 Nur Rechnen</button>
+        </div>
+
+        <div class="race-topic-bar" role="group" aria-label="Streckenlänge">
+          <span class="difficulty-label">Streckenlänge:</span>
+          <button class="race-length-chip" data-race-length="medium" type="button">🏁 Mittel (12)</button>
+          <button class="race-length-chip active" data-race-length="long" type="button">🔥 Lang (16)</button>
+          <button class="race-length-chip" data-race-length="mega" type="button">🌋 Mega-Rallye (22)</button>
+        </div>
+
+        <div class="race-start-row">
+          <button id="btn-start-race" class="primary-btn race-go-btn" type="button">🚦 Rennen starten!</button>
+        </div>
+      </section>
+
+      <!-- Aktives Rennen -->
+      <section id="race-active" class="hidden">
+        <div class="race-stage-card">
+          <div class="race-hud">
+            <span id="race-place-badge" class="mode-badge">🏁 1. Platz</span>
+            <span id="race-stage-badge" class="stage-badge">Etappe 1: Lava-Tal</span>
+            <span id="race-streak-badge" class="streak-badge hidden">⚡ NITRO x3!</span>
+            <span id="race-dist-text" class="progress-text">Aufgabe 0 / 16 · 0 %</span>
+          </div>
+
+          <div class="race-canvas-wrap">
+            <canvas id="race-canvas" width="900" height="240" aria-label="Vulkan-Rennstrecke"></canvas>
+            <div id="race-countdown" class="race-countdown hidden" aria-hidden="true">3</div>
+          </div>
+        </div>
+
+        <section class="task-card race-task-card">
+          <div class="task-top-row">
+            <p id="race-instruction" class="task-instruction">Löse für Turbo-Schub!</p>
+            <button id="btn-speak-race" class="speak-circle" type="button" aria-label="Aufgabe vorlesen" title="Vorlesen">
+              🔊
+            </button>
+          </div>
+
+          <div id="race-prompt" class="task-prompt race-prompt"></div>
+          <div id="race-aid" class="task-aid hidden"></div>
+          <div id="race-feedback" class="feedback-bar" role="status"></div>
+          <div id="race-answers" class="answer-area"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lava-Funken & Konfetti-Ebene -->
+  <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+  <!-- Modal: Gipfel erreicht / Vulkan-Ausbruch -->
+  <div id="modal-celebration" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
+    <div class="modal-card celebration-card">
+      <div class="chest-bounce" aria-hidden="true">🌋</div>
+      <h2 id="celebration-title">Vulkan-tastisch! Gipfel erreicht!</h2>
+      <p id="celebration-summary">Du hast alle Stationen gemeistert und 8 Lava-Kristalle gefunden!</p>
+
+      <div id="new-sticker-box" class="new-sticker-box hidden">
+        <span class="new-sticker-tag">Neuer Vulkan-Schatz entdeckt!</span>
+        <div id="new-sticker-emoji" class="new-sticker-emoji" aria-hidden="true">🦖</div>
+        <strong id="new-sticker-name">Vulkan-Dino</strong>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-play-again" class="primary-btn" type="button">🔥 Neue Expedition</button>
+        <button id="btn-celebration-home" class="secondary-btn" type="button">🏠 Zur Startseite</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Vulkan-Schatzkammer & Punktesammlung -->
+  <div id="modal-stickers" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stickers-title">
+    <div class="modal-card stickers-card">
+      <div class="modal-header">
+        <h2 id="stickers-title">💎 Punkte &amp; Vulkan-Schätze</h2>
+        <button class="close-btn" data-close-modal="modal-stickers" type="button" aria-label="Schließen">✕</button>
+      </div>
+      <p id="stickers-subtitle" class="modal-subtitle">Sammle Lava-Kristalle, steige im Rang auf und schalte Schätze frei!</p>
+
+      <div id="score-dashboard" class="score-dashboard"></div>
+
+      <h3 class="modal-section-title">🏅 Abzeichen &amp; Meilensteine</h3>
+      <div id="achievement-grid" class="achievement-grid"></div>
+
+      <h3 class="modal-section-title">💎 Vulkan-, Dino- &amp; Kran-Schätze (24)</h3>
+      <div id="sticker-grid" class="sticker-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Eltern-Einstellungen -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h2 id="settings-title">⚙️ Eltern-Einstellungen</h2>
+        <button class="close-btn" data-close-modal="modal-settings" type="button" aria-label="Schließen">✕</button>
+      </div>
+
+      <div class="settings-list">
+        <label class="setting-row">
+          <span>
+            <strong>Silbenfarben (Rot/Blau)</strong>
+            <small>Färbt Silben beim Lesen abwechselnd ein</small>
+          </span>
+          <input type="checkbox" id="opt-syllables">
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>GROSSBUCHSTABEN</strong>
+            <small>Zeigt Wörter und Sätze komplett groß (gut für den Start)</small>
+          </span>
+          <input type="checkbox" id="opt-uppercase">
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>Rechenhilfe (Punktefeld)</strong>
+            <small>Zeigt blaue &amp; rote Rechenpunkte als visuelle Hilfe</small>
+          </span>
+          <input type="checkbox" id="opt-math-aid">
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>Vorlese-Stimme (Deutsch)</strong>
+            <small>Liest Aufgaben und Wörter automatisch laut vor</small>
+          </span>
+          <input type="checkbox" id="opt-speech">
+        </label>
+
+        <div class="voice-panel">
+          <div class="voice-panel-row">
+            <label for="opt-voice"><strong>Stimme wählen</strong></label>
+            <select id="opt-voice" class="setting-select voice-select">
+              <option value="">Automatisch (beste deutsche Stimme)</option>
+            </select>
+          </div>
+          <div class="voice-panel-row">
+            <label for="opt-speech-rate"><strong>Sprechtempo</strong></label>
+            <select id="opt-speech-rate" class="setting-select">
+              <option value="0.78">🐢 Langsam &amp; deutlich</option>
+              <option value="0.92">🦊 Normal</option>
+              <option value="1.08">🏎️ Flott</option>
+            </select>
+          </div>
+          <div class="voice-panel-row">
+            <label for="opt-speech-pitch"><strong>Stimmklang</strong></label>
+            <select id="opt-speech-pitch" class="setting-select">
+              <option value="0.94">Ruhig &amp; tief</option>
+              <option value="1.02">Natürlich</option>
+              <option value="1.14">Fröhlich &amp; hell</option>
+            </select>
+          </div>
+          <div class="voice-test-row">
+            <button id="btn-test-voice" class="mini-speak-btn" type="button">🔊 Stimme testen</button>
+            <small id="voice-status-note">Automatische Stimmenwahl aktiv</small>
+          </div>
+          <small id="voice-tip-note" class="voice-tip-note">Tipp: In Microsoft Edge stehen besonders natürliche Stimmen (z. B. Katja / Amala / Conrad Online Natural) kostenlos bereit.</small>
+        </div>
+
+        <label class="setting-row">
+          <span>
+            <strong>Sound-Effekte</strong>
+            <small>Fröhliche Töne bei Antworten und Vulkan-Ausbruch</small>
+          </span>
+          <input type="checkbox" id="opt-sound">
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>Stationen pro Expedition</strong>
+            <small>Wie viele Aufgaben bis zum Vulkangipfel?</small>
+          </span>
+          <select id="opt-round-length" class="setting-select">
+            <option value="5">5 Aufgaben</option>
+            <option value="8">8 Aufgaben</option>
+            <option value="10">10 Aufgaben</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="settings-footer">
+        <div class="stats-summary" id="stats-summary"></div>
+        <button id="btn-reset-progress" class="danger-link" type="button">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/data.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/generators.js"></script>
+  <script defer src="js/race.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
