@@ -1,13 +1,30 @@
-/* global window */
+/* global window, navigator */
 (function () {
   'use strict';
 
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
   let audioCtx = null;
+  let audioUnlocked = false;
+  let speechUnlocked = false;
   let cachedVoices = [];
   let voiceListeners = [];
   let speakTimer = null;
 
+  // Auf iOS 17+ erlaubt 'playback', dass Spiel-Sounds auch bei aktivem Stumm-Schalter hörbar sind
+  function configureAudioSession() {
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (_err) {
+      // nicht unterstützt
+    }
+  }
+
   function getContext() {
+    configureAudioSession();
     if (!audioCtx) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) {
@@ -20,10 +37,53 @@
     return audioCtx;
   }
 
-  function playTone(freq, duration, startOffset, type, gainPeak) {
+  function unlockIOSAudio() {
+    configureAudioSession();
     const ctx = getContext();
-    if (!ctx) return;
+    if (ctx) {
+      try {
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        // Stiller 1-Sample-Buffer schaltet Web Audio auf iOS Safari zuverlässig frei
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+        if (ctx.state === 'running') {
+          audioUnlocked = true;
+        }
+      } catch (_err) {
+        // ignorieren
+      }
+    }
 
+    // Sprachausgabe einmalig synchron im Benutzer-Tap entsperren
+    if (isIOS && !speechUnlocked && 'speechSynthesis' in window) {
+      try {
+        const silent = new window.SpeechSynthesisUtterance(' ');
+        silent.lang = 'de-DE';
+        silent.volume = 0;
+        silent.rate = 10;
+        window.speechSynthesis.speak(silent);
+        speechUnlocked = true;
+      } catch (_err) {
+        // ignorieren
+      }
+    }
+
+    if (audioUnlocked && (!isIOS || speechUnlocked)) {
+      window.removeEventListener('touchend', unlockIOSAudio, true);
+      window.removeEventListener('click', unlockIOSAudio, true);
+    }
+  }
+
+  // Wichtig auf iOS: touchend und click (nicht touchstart) entsperren Audio zuverlässig
+  window.addEventListener('touchend', unlockIOSAudio, { capture: true, passive: true });
+  window.addEventListener('click', unlockIOSAudio, { capture: true, passive: true });
+
+  function scheduleOscillator(ctx, freq, duration, startOffset, type, gainPeak) {
     const now = ctx.currentTime + (startOffset || 0);
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -42,6 +102,19 @@
     osc.stop(now + duration + 0.03);
   }
 
+  function playTone(freq, duration, startOffset, type, gainPeak) {
+    const ctx = getContext();
+    if (!ctx) return;
+
+    if (ctx.state === 'suspended') {
+      ctx.resume()
+        .then(() => scheduleOscillator(ctx, freq, duration, startOffset, type, gainPeak))
+        .catch(() => {});
+      return;
+    }
+    scheduleOscillator(ctx, freq, duration, startOffset, type, gainPeak);
+  }
+
   function scoreGermanVoice(voice) {
     const name = (voice.name || '').toLowerCase();
     const lang = (voice.lang || '').toLowerCase();
@@ -49,10 +122,11 @@
     if (lang === 'de-de') score += 20;
     else if (lang.startsWith('de')) score += 10;
 
-    // Natürliche Stimmen (Edge Natural / Google Deutsch / macOS Anna) bevorzugen
+    // Natürliche Stimmen (Edge Natural / iOS Anna & Helena / Google Deutsch) bevorzugen
     if (name.includes('natural') || name.includes('online')) score += 50;
     if (name.includes('google deutsch')) score += 45;
-    if (name.includes('katja') || name.includes('amala') || name.includes('anna')) score += 25;
+    if (name.includes('siri') || name.includes('helena') || name.includes('martin')) score += 35;
+    if (name.includes('anna') || name.includes('katja') || name.includes('amala')) score += 30;
     if (name.includes('conrad') || name.includes('killian') || name.includes('florian')) score += 20;
     if (name.includes('hedda') || name.includes('stefan')) score += 5;
     return score;
@@ -87,19 +161,9 @@
     }
   }
 
-  // iOS/iPadOS Safari entsperrt Web Audio beim ersten Tippen
-  const unlockAudio = () => {
-    getContext();
-    window.removeEventListener('touchstart', unlockAudio);
-    window.removeEventListener('pointerdown', unlockAudio);
-  };
-  window.addEventListener('touchstart', unlockAudio, { passive: true });
-  window.addEventListener('pointerdown', unlockAudio, { passive: true });
-
   function sanitizeForSpeech(text) {
     if (!text) return '';
     return String(text)
-      // Emojis und Piktogramme entfernen, damit sie nicht vorgelesen werden
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ')
       .replace(/[„“”"»«]/g, '')
       .replace(/−/g, ' minus ')
@@ -193,25 +257,34 @@
       if (!this.soundEnabled) return;
       const ctx = getContext();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = isNitro ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(isNitro ? 240 : 190, now);
-      osc.frequency.exponentialRampToValueAtTime(isNitro ? 960 : 620, now + 0.28);
 
-      gain.gain.setValueAtTime(0.01, now);
-      gain.gain.exponentialRampToValueAtTime(isNitro ? 0.16 : 0.14, now + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      const run = () => {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isNitro ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(isNitro ? 240 : 190, now);
+        osc.frequency.exponentialRampToValueAtTime(isNitro ? 960 : 620, now + 0.28);
 
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.36);
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.exponentialRampToValueAtTime(isNitro ? 0.16 : 0.14, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
 
-      if (isNitro) {
-        playTone(783.99, 0.16, 0.12, 'triangle', 0.15);
-        playTone(1046.5, 0.24, 0.2, 'triangle', 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+
+        if (isNitro) {
+          scheduleOscillator(ctx, 783.99, 0.16, 0.12, 'triangle', 0.15);
+          scheduleOscillator(ctx, 1046.5, 0.24, 0.2, 'triangle', 0.18);
+        }
+      };
+
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(run).catch(() => {});
+      } else {
+        run();
       }
     },
 
@@ -223,17 +296,9 @@
       if (!cleaned) return;
 
       clearTimeout(speakTimer);
-      try {
-        window.speechSynthesis.cancel();
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-      } catch (_err) {
-        // ignorieren
-      }
+      configureAudioSession();
 
-      // Kurze Pause nach cancel() verhindert verschluckte Sprache in Chrome/Edge
-      speakTimer = setTimeout(() => {
+      const doSpeak = () => {
         try {
           const utter = new window.SpeechSynthesisUtterance(cleaned);
           utter.lang = 'de-DE';
@@ -246,17 +311,38 @@
             utter.lang = chosen.lang || 'de-DE';
           }
           window.speechSynthesis.speak(utter);
+          speechUnlocked = true;
         } catch (_err) {
           // Sprachausgabe nicht verfügbar
         }
-      }, 35);
+      };
+
+      try {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+      } catch (_err) {
+        // ignorieren
+      }
+
+      // Auf iOS/iPadOS MUSS speak() synchron im Tap-Event laufen, sonst blockiert Safari den Ton
+      if (isIOS) {
+        doSpeak();
+      } else {
+        speakTimer = setTimeout(doSpeak, 35);
+      }
     },
 
     stopSpeech() {
       clearTimeout(speakTimer);
       if ('speechSynthesis' in window) {
         try {
-          window.speechSynthesis.cancel();
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
         } catch (_err) {
           // ignorieren
         }

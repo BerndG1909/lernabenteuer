@@ -1,7 +1,7 @@
 /* global self, caches, fetch */
 'use strict';
 
-const CACHE_NAME = 'lernabenteuer-v1';
+const CACHE_NAME = 'lernabenteuer-v2';
 const ASSETS = [
   './',
   './index.html',

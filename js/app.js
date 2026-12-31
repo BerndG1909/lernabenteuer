@@ -992,6 +992,6 @@
 
   // Offline-Service-Worker auf HTTPS (z. B. GitHub Pages) oder localhost registrieren
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => {});
   }
 })();
